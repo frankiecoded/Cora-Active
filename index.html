@@ -1,536 +1,578 @@
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
-import { ShoppingBag, X, Menu, User, Heart, ArrowRight, Check, Smartphone, CreditCard, Landmark } from 'lucide-react';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CORA ACTIVE | Premium Movement</title>
+    
+    <!-- Premium Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Space+Grotesk:wght@300..700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        navy: '#1B263B',       // Deep Navy from logo
+                        slate: '#415A77',      // Mid-tone from logo
+                        ice: '#E0E1DD',        // Light accent
+                        cream: '#F8F9FA',      // Crisp background
+                    },
+                    fontFamily: {
+                        sans: ['Space Grotesk', 'sans-serif'],
+                        serif: ['Bodoni Moda', 'serif'],
+                    },
+                    letterSpacing: {
+                        widest: '.25em',
+                        tightest: '-.05em',
+                    }
+                }
+            }
+        }
+    </script>
 
-// --- MOCK DATA ---
-const PRODUCTS = [
-  { id: 1, name: 'The Sculpt Legging', price: 4500, category: 'Leggings', image: 'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=1000&auto=format&fit=crop', tag: 'Best Seller' },
-  { id: 2, name: 'Aero Sports Bra', price: 3200, category: 'Tops', image: 'https://images.unsplash.com/photo-1518310383802-640c2de311b2?q=80&w=1000&auto=format&fit=crop', tag: 'New' },
-  { id: 3, name: 'Zen Flow Jacket', price: 6800, category: 'Outerwear', image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=1000&auto=format&fit=crop', tag: '' },
-  { id: 4, name: 'Studio Tank', price: 2800, category: 'Tops', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1000&auto=format&fit=crop', tag: '' },
-];
+    <!-- React & Babel -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 
-const SIZE_GUIDE = [
-  { size: 'Small', uk: '4-6', us: '4-6', waist: '25-28', hips: '34-40' },
-  { size: 'Medium', uk: '8-10', us: '6-8', waist: '28-30', hips: '40-44' },
-  { size: 'Large', uk: '12-14', us: '10-12', waist: '30-34', hips: '44-46' },
-  { size: 'XL', uk: '16-18', us: '12-14', waist: '34-38', hips: '46-50' },
-];
-
-// --- SVG LOGO ---
-const BrandLogo = ({ className = "w-10 h-10" }) => (
-  <svg viewBox="0 0 100 100" className={className} fill="currentColor">
-    <path d="M50 10 C60 20 70 30 70 45 C70 60 60 75 50 90 C40 75 30 60 30 45 C30 30 40 20 50 10 Z" fill="currentColor" opacity="0.8"/>
-    <path d="M50 25 C55 30 58 35 58 45 C58 55 55 65 50 75 C45 65 42 55 42 45 C42 35 45 30 50 25 Z" fill="#F8F6F2"/>
-    <path d="M35 35 C40 33 45 35 48 40 C45 38 40 36 35 35 Z" fill="currentColor"/>
-    <path d="M65 35 C60 33 55 35 52 40 C55 38 60 36 65 35 Z" fill="currentColor"/>
-  </svg>
-);
-
-export default function CoraActiveApp() {
-  const [isCartOpen, setIsCartOpen] = useState(false);
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [cart, setCart] = useState<any[]>([]);
-  const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState('mpesa');
-  const [checkoutStep, setCheckoutStep] = useState(1);
-  const [showSizeGuide, setShowSizeGuide] = useState(false);
-  const { scrollY } = useScroll();
-  const heroY = useTransform(scrollY, [0, 1000], [0, 300]);
-
-  // Cart Logic
-  const addToCart = (product: any) => {
-    setCart([...cart, { ...product, cartId: Date.now() }]);
-    setIsCartOpen(true);
-  };
-  const removeFromCart = (cartId: number) => setCart(cart.filter(item => item.cartId !== cartId));
-  const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
-
-  return (
-    <div className="min-h-screen bg-[#F8F6F2] text-[#2B3B4E] font-sans selection:bg-[#2B3B4E] selection:text-[#F8F6F2]">
-      
-      {/* ANNOUNCEMENT BAR */}
-      <div className="bg-[#2B3B4E] text-[#F8F6F2] text-xs uppercase tracking-widest text-center py-2 font-medium">
-        Free Delivery in Nairobi on Orders Over KES 5,000 | Shop New Arrivals
-      </div>
-
-      {/* NAVIGATION */}
-      <motion.nav 
-        initial={{ y: -100 }} animate={{ y: 0 }} transition={{ duration: 0.6, ease: "easeOut" }}
-        className="sticky top-0 z-40 bg-[#F8F6F2]/90 backdrop-blur-md border-b border-[#2B3B4E]/10 px-6 py-4 flex justify-between items-center"
-      >
-        <div className="flex items-center gap-4">
-          <button onClick={() => setIsMenuOpen(true)} className="lg:hidden"><Menu className="w-6 h-6"/></button>
-          <div className="hidden lg:flex gap-8 text-sm font-medium uppercase tracking-wider">
-            <a href="#shop" className="hover:opacity-60 transition-opacity">Shop</a>
-            <a href="#collections" className="hover:opacity-60 transition-opacity">Collections</a>
-            <a href="#about" className="hover:opacity-60 transition-opacity">Our Story</a>
-          </div>
-        </div>
+    <style>
+        body { background-color: #F8F9FA; color: #1B263B; overflow-x: hidden; }
         
-        <a href="#" className="flex flex-col items-center justify-center absolute left-1/2 -translate-x-1/2">
-          <BrandLogo className="w-8 h-8 text-[#2B3B4E]" />
-          <span className="text-[10px] tracking-[0.3em] font-bold mt-1">CORA</span>
-        </a>
-
-        <div className="flex items-center gap-5">
-          <button className="hover:opacity-60 transition-opacity"><User className="w-5 h-5"/></button>
-          <button className="hover:opacity-60 transition-opacity hidden sm:block"><Heart className="w-5 h-5"/></button>
-          <button onClick={() => setIsCartOpen(true)} className="relative hover:opacity-60 transition-opacity">
-            <ShoppingBag className="w-5 h-5"/>
-            {cart.length > 0 && (
-              <span className="absolute -top-1 -right-2 bg-[#2B3B4E] text-[#F8F6F2] text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">
-                {cart.length}
-              </span>
-            )}
-          </button>
-        </div>
-      </motion.nav>
-
-      {/* HERO SECTION */}
-      <section className="relative h-[90vh] overflow-hidden flex items-center justify-center">
-        <motion.div style={{ y: heroY }} className="absolute inset-0 z-0">
-          <img src="https://images.unsplash.com/photo-1518611012118-696072aa579a?q=80&w=2000&auto=format&fit=crop" alt="Cora Active Hero" className="w-full h-[120%] object-cover object-center" />
-          <div className="absolute inset-0 bg-[#2B3B4E]/30"></div>
-        </motion.div>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #F8F9FA; }
+        ::-webkit-scrollbar-thumb { background: #1B263B; }
         
-        <div className="relative z-10 text-center text-[#F8F6F2] px-4 max-w-4xl">
-          <motion.p initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.2 }} className="text-sm md:text-base uppercase tracking-[0.4em] mb-6 font-medium">
-            From Nature to the Wardrobe
-          </motion.p>
-          <motion.h1 initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.4 }} className="text-5xl md:text-7xl font-serif mb-8 leading-tight">
-            Movement <br/><span className="italic font-light">Redefined.</span>
-          </motion.h1>
-          <motion.button 
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8, delay: 0.6 }}
-            className="bg-[#F8F6F2] text-[#2B3B4E] px-10 py-4 text-sm font-bold uppercase tracking-widest hover:bg-transparent hover:text-[#F8F6F2] border border-[#F8F6F2] transition-all duration-300 flex items-center gap-2 mx-auto"
-          >
-            Shop Collection <ArrowRight className="w-4 h-4"/>
-          </motion.button>
-        </div>
-      </section>
+        /* Premium Scroll Reveal */
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 1s cubic-bezier(0.16, 1, 0.3, 1); }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        
+        /* Nav Blur */
+        .nav-blur { backdrop-filter: blur(10px); background-color: rgba(248, 249, 250, 0.9); border-bottom: 1px solid rgba(27, 38, 59, 0.1); }
 
-      {/* BRAND ETHOS / MARQUEE */}
-      <div className="py-6 border-b border-[#2B3B4E]/10 overflow-hidden whitespace-nowrap bg-[#F8F6F2]">
-        <motion.div animate={{ x: [0, -1000] }} transition={{ repeat: Infinity, duration: 20, ease: "linear" }} className="flex gap-10 text-sm uppercase tracking-widest font-medium opacity-60">
-          {[...Array(10)].map((_, i) => (
-            <span key={i} className="flex items-center gap-4">Ethically Sourced <span className="text-xs">✦</span> Premium Activewear <span className="text-xs">✦</span> Designed for Movement</span>
-          ))}
-        </motion.div>
-      </div>
+        /* Image Hover Effects */
+        .hover-zoom img { transition: transform 1.5s cubic-bezier(0.16, 1, 0.3, 1); }
+        .hover-zoom:hover img { transform: scale(1.05); }
+    </style>
+</head>
+<body class="antialiased">
+    <div id="root"></div>
 
-      {/* SHOP BY CATEGORY */}
-      <section id="collections" className="py-24 px-6 max-w-7xl mx-auto">
-        <div className="flex justify-between items-end mb-12">
-          <h2 className="text-4xl font-serif">Curated Collections</h2>
-          <a href="#" className="text-sm uppercase tracking-widest border-b border-[#2B3B4E] pb-1 hover:opacity-60 transition-opacity">View All</a>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {[
-            { title: 'The Studio Edit', img: 'https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=1000&auto=format&fit=crop' },
-            { title: 'Everyday Essentials', img: 'https://images.unsplash.com/photo-1601049541289-9b1b7bbbfe19?q=80&w=1000&auto=format&fit=crop' }
-          ].map((cat, i) => (
-            <motion.div 
-              key={i}
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-100px" }}
-              transition={{ duration: 0.8, delay: i * 0.2 }}
-              className="group relative h-[600px] overflow-hidden cursor-pointer"
-            >
-              <img src={cat.img} alt={cat.title} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent flex flex-col justify-end p-8">
-                <h3 className="text-3xl font-serif text-white mb-4">{cat.title}</h3>
-                <span className="text-white uppercase tracking-widest text-sm flex items-center gap-2 group-hover:gap-4 transition-all">Shop Now <ArrowRight className="w-4 h-4"/></span>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </section>
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
 
-      {/* NEW ARRIVALS (Products) */}
-      <section id="shop" className="py-24 px-6 bg-white">
-        <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="text-4xl font-serif mb-4">New Arrivals</h2>
-            <p className="text-[#2B3B4E]/60 max-w-xl mx-auto">Precision-engineered activewear designed to move with you, from the studio to the street.</p>
-          </div>
-          
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
-            {PRODUCTS.map((product, i) => (
-              <motion.div 
-                key={product.id}
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="group"
-              >
-                <div className="relative aspect-[3/4] overflow-hidden bg-[#F8F6F2] mb-4">
-                  {product.tag && (
-                    <span className="absolute top-4 left-4 z-10 bg-[#2B3B4E] text-white text-[10px] uppercase tracking-widest px-3 py-1 font-bold">
-                      {product.tag}
-                    </span>
-                  )}
-                  <img src={product.image} alt={product.name} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
-                  
-                  {/* Quick Add Overlay */}
-                  <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
-                    <button 
-                      onClick={() => addToCart(product)}
-                      className="w-full bg-[#2B3B4E] text-white py-3 text-xs uppercase tracking-widest font-bold hover:bg-black transition-colors"
-                    >
-                      Quick Add
-                    </button>
-                  </div>
-                  <button className="absolute top-4 right-4 text-[#2B3B4E] hover:text-red-500 transition-colors">
-                    <Heart className="w-5 h-5" />
-                  </button>
-                </div>
-                <div className="flex justify-between items-start">
-                  <div>
-                    <h3 className="font-medium text-sm md:text-base">{product.name}</h3>
-                    <p className="text-[#2B3B4E]/60 text-sm">{product.category}</p>
-                  </div>
-                  <p className="font-semibold text-sm">KES {product.price.toLocaleString()}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
+        // --- DATA ---
+        const PRODUCTS = [
+            { id: 1, name: 'The Sculpt Legging', price: 4500, category: 'Bottoms', image: 'https://images.unsplash.com/photo-1506629082955-511b1aa562c8?q=80&w=1200&auto=format&fit=crop', tag: '01' },
+            { id: 2, name: 'Aero Sports Bra', price: 3200, category: 'Tops', image: 'https://images.unsplash.com/photo-1518310383802-640c2de311b2?q=80&w=1200&auto=format&fit=crop', tag: '02' },
+            { id: 3, name: 'Zen Flow Jacket', price: 6800, category: 'Outerwear', image: 'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=1200&auto=format&fit=crop', tag: '03' },
+            { id: 4, name: 'Studio Tank', price: 2800, category: 'Tops', image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?q=80&w=1200&auto=format&fit=crop', tag: '04' },
+        ];
 
-      {/* EDITORIAL / BRAND STORY */}
-      <section id="about" className="py-24 px-6 bg-[#2B3B4E] text-[#F8F6F2] overflow-hidden">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          <motion.div 
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-          >
-            <h2 className="text-4xl md:text-5xl font-serif leading-tight mb-8">
-              Rooted in Nature.<br/>
-              <span className="italic text-[#D4AF37]">Engineered for Life.</span>
-            </h2>
-            <p className="text-[#F8F6F2]/70 mb-8 leading-relaxed text-lg font-light">
-              At CORA ACTIVE, we believe that what you wear should empower your movement. Our pieces are crafted from sustainable, breathable fabrics that contour to your body, ensuring you feel as good as you look. 
-            </p>
-            <div className="grid grid-cols-2 gap-8 mb-10">
-              <div>
-                <h4 className="text-2xl font-serif mb-2">Ethical</h4>
-                <p className="text-sm text-[#F8F6F2]/60">Sourced from nature, manufactured with zero waste principles.</p>
-              </div>
-              <div>
-                <h4 className="text-2xl font-serif mb-2">Durable</h4>
-                <p className="text-sm text-[#F8F6F2]/60">Tested for the toughest workouts. Made to last a lifetime.</p>
-              </div>
-            </div>
-            <button className="border border-[#F8F6F2] px-8 py-3 text-sm uppercase tracking-widest hover:bg-[#F8F6F2] hover:text-[#2B3B4E] transition-colors duration-300">
-              Read Our Story
-            </button>
-          </motion.div>
-          <motion.div 
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="relative h-[600px]"
-          >
-            <img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=1000&auto=format&fit=crop" alt="Brand Story" className="w-full h-full object-cover" />
-            <div className="absolute -bottom-8 -left-8 w-48 h-48 bg-[#D4AF37] flex items-center justify-center p-6 text-center">
-              <p className="text-[#2B3B4E] font-serif text-2xl italic">From Nature to the Wardrobe</p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
+        // --- ICONS ---
+        const IconLogo = () => (
+            <svg viewBox="0 0 100 100" className="w-10 h-10" fill="currentColor">
+                <path d="M50 10 C60 20 70 30 70 45 C70 60 60 75 50 90 C40 75 30 60 30 45 C30 30 40 20 50 10 Z" opacity="0.9"/>
+                <path d="M50 25 C55 30 58 35 58 45 C58 55 55 65 50 75 C45 65 42 55 42 45 C42 35 45 30 50 25 Z" fill="#F8F9FA"/>
+                <path d="M35 35 C40 33 45 35 48 40 C45 38 40 36 35 35 Z" />
+                <path d="M65 35 C60 33 55 35 52 40 C55 38 60 36 65 35 Z" />
+            </svg>
+        );
+        const IconBag = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>);
+        const IconX = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>);
+        const IconArrow = () => (<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>);
 
-      {/* FOOTER */}
-      <footer className="bg-[#F8F6F2] pt-20 pb-10 px-6 border-t border-[#2B3B4E]/10">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
-          <div className="col-span-1 md:col-span-2">
-            <BrandLogo className="w-12 h-12 text-[#2B3B4E] mb-6" />
-            <p className="text-[#2B3B4E]/70 max-w-sm mb-6">Premium activewear designed for the modern mover. Experience the perfect blend of luxury, comfort, and performance.</p>
-            <div className="flex gap-4">
-              <a href="#" className="text-sm font-semibold hover:opacity-60">Instagram</a>
-              <a href="#" className="text-sm font-semibold hover:opacity-60">TikTok</a>
-              <a href="#" className="text-sm font-semibold hover:opacity-60">Pinterest</a>
-            </div>
-          </div>
-          <div>
-            <h4 className="font-bold uppercase tracking-widest text-sm mb-6">Shop</h4>
-            <ul className="space-y-4 text-[#2B3B4E]/70 text-sm">
-              <li><a href="#" className="hover:text-[#2B3B4E]">All Products</a></li>
-              <li><a href="#" className="hover:text-[#2B3B4E]">Leggings</a></li>
-              <li><a href="#" className="hover:text-[#2B3B4E]">Sports Bras</a></li>
-              <li><a href="#" className="hover:text-[#2B3B4E]">Outerwear</a></li>
-            </ul>
-          </div>
-          <div>
-            <h4 className="font-bold uppercase tracking-widest text-sm mb-6">Support</h4>
-            <ul className="space-y-4 text-[#2B3B4E]/70 text-sm">
-              <li><a href="#" className="hover:text-[#2B3B4E]">Size Guide</a></li>
-              <li><button onClick={() => alert("Exchange Policy: Items may be exchanged within 48 hours of delivery. Must be unworn, unwashed, and in original condition. Customers cover return shipping.")} className="hover:text-[#2B3B4E]">Exchange Policy</button></li>
-              <li><a href="#" className="hover:text-[#2B3B4E]">Shipping Info</a></li>
-              <li><a href="#" className="hover:text-[#2B3B4E]">Contact Us</a></li>
-            </ul>
-          </div>
-        </div>
-        <div className="max-w-7xl mx-auto pt-8 border-t border-[#2B3B4E]/10 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#2B3B4E]/50">
-          <p>© 2024 CORA ACTIVE. All rights reserved.</p>
-          <div className="flex gap-4">
-            <a href="#">Privacy Policy</a>
-            <a href="#">Terms of Service</a>
-          </div>
-        </div>
-      </footer>
+        // --- COMPONENTS ---
+        const Reveal = ({ children, delay = 0, className = "" }) => {
+            const ref = useRef(null);
+            useEffect(() => {
+                const observer = new IntersectionObserver(([entry]) => {
+                    if (entry.isIntersecting) { entry.target.classList.add('active'); observer.unobserve(entry.target); }
+                }, { threshold: 0.1 });
+                if (ref.current) observer.observe(ref.current);
+                return () => observer.disconnect();
+            }, []);
+            return <div ref={ref} className={`reveal ${className}`} style={{ transitionDelay: `${delay}ms` }}>{children}</div>;
+        };
 
-      {/* --- SLIDE-OUT CART DRAWER --- */}
-      <AnimatePresence>
-        {isCartOpen && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsCartOpen(false)} className="fixed inset-0 bg-black/50 z-50 backdrop-blur-sm" />
-            <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 25, stiffness: 200 }} className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
-              <div className="flex justify-between items-center p-6 border-b border-[#2B3B4E]/10">
-                <h2 className="text-xl font-serif">Your Bag ({cart.length})</h2>
-                <button onClick={() => setIsCartOpen(false)} className="hover:rotate-90 transition-transform"><X className="w-6 h-6"/></button>
-              </div>
-              
-              <div className="flex-1 overflow-y-auto p-6">
-                {cart.length === 0 ? (
-                  <div className="h-full flex flex-col items-center justify-center text-[#2B3B4E]/50">
-                    <ShoppingBag className="w-12 h-12 mb-4 opacity-50" />
-                    <p>Your bag is currently empty.</p>
-                    <button onClick={() => setIsCartOpen(false)} className="mt-4 border-b border-[#2B3B4E] text-[#2B3B4E] font-semibold pb-1">Continue Shopping</button>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    {cart.map((item) => (
-                      <div key={item.cartId} className="flex gap-4">
-                        <img src={item.image} alt={item.name} className="w-24 h-32 object-cover bg-[#F8F6F2]" />
-                        <div className="flex-1 flex flex-col justify-between">
-                          <div>
-                            <div className="flex justify-between items-start">
-                              <h3 className="font-medium">{item.name}</h3>
-                              <button onClick={() => removeFromCart(item.cartId)} className="text-[#2B3B4E]/50 hover:text-red-500"><X className="w-4 h-4"/></button>
-                            </div>
-                            <p className="text-sm text-[#2B3B4E]/60 mt-1">Size: M | Color: Navy</p>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <div className="flex items-center border border-[#2B3B4E]/20">
-                              <button className="px-3 py-1 hover:bg-[#F8F6F2]">-</button>
-                              <span className="px-3 text-sm">1</span>
-                              <button className="px-3 py-1 hover:bg-[#F8F6F2]">+</button>
-                            </div>
-                            <span className="font-semibold">KES {item.price.toLocaleString()}</span>
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+        const App = () => {
+            const [cart, setCart] = useState([]);
+            const [isCartOpen, setIsCartOpen] = useState(false);
+            const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
+            const [checkoutStep, setCheckoutStep] = useState(1);
+            const [modalContent, setModalContent] = useState(null); 
+            const [scrolled, setScrolled] = useState(false);
 
-              {cart.length > 0 && (
-                <div className="p-6 border-t border-[#2B3B4E]/10 bg-[#F8F6F2]">
-                  <div className="flex justify-between mb-4 font-semibold text-lg">
-                    <span>Subtotal</span>
-                    <span>KES {cartTotal.toLocaleString()}</span>
-                  </div>
-                  <p className="text-xs text-[#2B3B4E]/60 mb-4">Shipping and taxes calculated at checkout.</p>
-                  <button onClick={() => { setIsCartOpen(false); setIsCheckoutOpen(true); }} className="w-full bg-[#2B3B4E] text-white py-4 text-sm font-bold uppercase tracking-widest hover:bg-black transition-colors flex items-center justify-center gap-2">
-                    Proceed to Checkout <ArrowRight className="w-4 h-4"/>
-                  </button>
-                </div>
-              )}
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 50);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
 
-      {/* --- CHECKOUT MODAL --- */}
-      <AnimatePresence>
-        {isCheckoutOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsCheckoutOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: 20 }} className="relative bg-white w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col md:flex-row">
-              
-              {/* Checkout Left - Form */}
-              <div className="flex-1 p-8 md:p-12">
-                <button onClick={() => setIsCheckoutOpen(false)} className="mb-6 flex items-center gap-2 text-sm text-[#2B3B4E]/60 hover:text-[#2B3B4E]">
-                  <ArrowRight className="w-4 h-4 rotate-180"/> Back to Store
-                </button>
-                <h2 className="text-3xl font-serif mb-8">Checkout</h2>
+            const addToCart = (product) => { setCart([...cart, { ...product, cartId: Date.now() }]); setIsCartOpen(true); };
+            const removeFromCart = (cartId) => { setCart(cart.filter(item => item.cartId !== cartId)); };
+            const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
 
-                {checkoutStep === 1 ? (
-                  <div className="space-y-6">
-                    <div>
-                      <h3 className="text-lg font-semibold mb-4 border-b pb-2">Contact Information</h3>
-                      <input type="email" placeholder="Email Address" className="w-full border border-[#2B3B4E]/20 p-3 mb-3 focus:outline-none focus:border-[#2B3B4E]" />
-                      <input type="tel" placeholder="Phone Number" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-semibold mb-4 border-b pb-2">Shipping Address</h3>
-                      <div className="grid grid-cols-2 gap-3 mb-3">
-                        <input type="text" placeholder="First Name" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                        <input type="text" placeholder="Last Name" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                      </div>
-                      <input type="text" placeholder="Address" className="w-full border border-[#2B3B4E]/20 p-3 mb-3 focus:outline-none focus:border-[#2B3B4E]" />
-                      <input type="text" placeholder="City / Town (e.g., Nairobi)" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                    </div>
-                    <button onClick={() => setCheckoutStep(2)} className="w-full bg-[#2B3B4E] text-white py-4 text-sm font-bold uppercase tracking-widest mt-6 hover:bg-black transition-colors">
-                      Continue to Payment
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-6">
-                    <h3 className="text-lg font-semibold mb-4 border-b pb-2">Payment Method</h3>
+            return (
+                <div className="min-h-screen relative font-sans">
                     
-                    {/* Payment Options */}
-                    <div className="space-y-3">
-                      <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'mpesa' ? 'border-[#2B3B4E] bg-[#F8F6F2]' : 'border-[#2B3B4E]/20'}`}>
-                        <input type="radio" name="payment" checked={paymentMethod === 'mpesa'} onChange={() => setPaymentMethod('mpesa')} className="accent-[#2B3B4E]" />
-                        <Smartphone className="w-6 h-6 text-green-600" />
-                        <div className="flex-1">
-                          <span className="font-semibold block">M-Pesa</span>
-                          <span className="text-xs text-[#2B3B4E]/60">Pay securely via STK Push</span>
-                        </div>
-                      </label>
-
-                      <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'card' ? 'border-[#2B3B4E] bg-[#F8F6F2]' : 'border-[#2B3B4E]/20'}`}>
-                        <input type="radio" name="payment" checked={paymentMethod === 'card'} onChange={() => setPaymentMethod('card')} className="accent-[#2B3B4E]" />
-                        <CreditCard className="w-6 h-6 text-blue-600" />
-                        <div className="flex-1">
-                          <span className="font-semibold block">Credit / Debit Card</span>
-                          <span className="text-xs text-[#2B3B4E]/60">Visa, Mastercard, Amex</span>
-                        </div>
-                      </label>
-
-                      <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'bank' ? 'border-[#2B3B4E] bg-[#F8F6F2]' : 'border-[#2B3B4E]/20'}`}>
-                        <input type="radio" name="payment" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} className="accent-[#2B3B4E]" />
-                        <Landmark className="w-6 h-6 text-gray-600" />
-                        <div className="flex-1">
-                          <span className="font-semibold block">Bank Transfer</span>
-                          <span className="text-xs text-[#2B3B4E]/60">Direct deposit to our account</span>
-                        </div>
-                      </label>
+                    {/* ANNOUNCEMENT BAR */}
+                    <div className="bg-navy text-cream text-[10px] uppercase tracking-widest text-center py-3 font-semibold border-b border-slate">
+                        Complimentary Delivery in Nairobi on Orders Over KES 5,000
                     </div>
 
-                    {/* Dynamic Payment Fields */}
-                    {paymentMethod === 'mpesa' && (
-                      <div className="mt-4 p-4 bg-gray-50 border border-gray-200">
-                        <p className="text-sm text-gray-600 mb-2">Enter your Safaricom number to receive a payment prompt.</p>
-                        <input type="tel" placeholder="07XX XXX XXX" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                      </div>
-                    )}
-
-                    {paymentMethod === 'card' && (
-                      <div className="mt-4 space-y-3">
-                        <input type="text" placeholder="Card Number" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                        <div className="grid grid-cols-2 gap-3">
-                          <input type="text" placeholder="MM/YY" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
-                          <input type="text" placeholder="CVC" className="w-full border border-[#2B3B4E]/20 p-3 focus:outline-none focus:border-[#2B3B4E]" />
+                    {/* NAVBAR */}
+                    <nav className={`fixed w-full top-[36px] z-40 px-6 py-5 flex justify-between items-center transition-all duration-300 ${scrolled ? 'nav-blur py-4' : 'bg-transparent text-cream'}`}>
+                        <div className="flex items-center gap-8 text-xs font-semibold uppercase tracking-[0.15em]">
+                            <a href="#shop" className="hover:opacity-60 transition-opacity">Shop</a>
+                            <a href="#story" className="hover:opacity-60 transition-opacity hidden md:block">Editorial</a>
                         </div>
-                      </div>
-                    )}
+                        
+                        <a href="#" className="flex flex-col items-center justify-center absolute left-1/2 -translate-x-1/2">
+                            <IconLogo />
+                            <span className="text-[10px] tracking-[0.4em] font-bold mt-1">CORA</span>
+                        </a>
 
-                    {paymentMethod === 'bank' && (
-                      <div className="mt-4 p-4 bg-gray-50 border border-gray-200">
-                        <p className="text-sm font-semibold mb-2">Bank Details:</p>
-                        <p className="text-sm text-gray-600">Bank: Equity Bank<br/>Account Name: CORA ACTIVE LTD<br/>Account No: 1234567890<br/>Branch: Westlands</p>
-                        <p className="text-xs text-gray-500 mt-2">Please use your Order Number as the reference.</p>
-                      </div>
-                    )}
+                        <div className="flex items-center gap-6 text-xs font-semibold uppercase tracking-[0.15em]">
+                            <button className="hidden md:block hover:opacity-60">Login</button>
+                            <button onClick={() => setIsCartOpen(true)} className="relative hover:opacity-60 flex items-center gap-2">
+                                Bag {cart.length > 0 && <span className="bg-navy text-cream w-4 h-4 rounded-full flex items-center justify-center text-[9px]">{cart.length}</span>}
+                            </button>
+                        </div>
+                    </nav>
 
-                    <button onClick={() => setCheckoutStep(3)} className="w-full bg-[#2B3B4E] text-white py-4 text-sm font-bold uppercase tracking-widest mt-6 hover:bg-black transition-colors">
-                      Pay KES {cartTotal.toLocaleString()}
-                    </button>
-                  </div>
-                )}
-              </div>
+                    {/* HERO SECTION */}
+                    <section className="relative h-screen flex items-center justify-center overflow-hidden">
+                        <div className="absolute inset-0 z-0">
+                            <img src="https://images.unsplash.com/photo-1538805060514-97d9cc17730c?q=80&w=2500&auto=format&fit=crop" alt="Hero" className="w-full h-full object-cover object-center scale-105 animate-[slowZoom_20s_ease-in-out_infinite_alternate]" />
+                            <div className="absolute inset-0 bg-navy/40 mix-blend-multiply"></div>
+                        </div>
+                        
+                        <div className="relative z-10 w-full max-w-7xl px-6 flex flex-col items-start text-cream mt-20">
+                            <Reveal delay={100}>
+                                <p className="text-xs md:text-sm uppercase tracking-[0.5em] mb-6 font-medium text-ice">From Nature to the Wardrobe</p>
+                            </Reveal>
+                            <Reveal delay={200}>
+                                <h1 className="text-6xl md:text-[9rem] font-serif leading-[0.85] tracking-tighter mb-8 uppercase">
+                                    Sculpt<br/><span className="italic font-light text-ice">The Form.</span>
+                                </h1>
+                            </Reveal>
+                            <Reveal delay={300}>
+                                <a href="#shop" className="inline-flex items-center gap-4 bg-cream text-navy px-8 py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-navy hover:text-cream transition-all duration-300">
+                                    Shop The Collection <IconArrow />
+                                </a>
+                            </Reveal>
+                        </div>
+                    </section>
 
-              {/* Checkout Right - Summary */}
-              <div className="md:w-1/3 bg-[#F8F6F2] p-8 md:p-12 border-l border-[#2B3B4E]/10 hidden md:block">
-                <h3 className="font-semibold mb-6">Order Summary</h3>
-                <div className="space-y-4 mb-6">
-                  {cart.map(item => (
-                    <div key={item.cartId} className="flex gap-4">
-                      <img src={item.image} alt={item.name} className="w-16 h-20 object-cover" />
-                      <div className="flex-1">
-                        <p className="text-sm font-medium">{item.name}</p>
-                        <p className="text-xs text-[#2B3B4E]/60">Qty: 1</p>
-                        <p className="text-sm mt-1">KES {item.price.toLocaleString()}</p>
-                      </div>
+                    {/* MARQUEE */}
+                    <div className="bg-navy text-cream py-4 overflow-hidden whitespace-nowrap border-y border-slate/50">
+                        <div className="flex gap-12 animate-[marquee_20s_linear_infinite] text-sm uppercase tracking-[0.3em] font-light">
+                            {[...Array(8)].map((_, i) => <span key={i}>Engineered for Movement <span className="text-slate">✦</span> Ethical Activewear <span className="text-slate">✦</span> Luxury Performance</span>)}
+                        </div>
                     </div>
-                  ))}
+
+                    {/* PRODUCTS (Editorial Grid) */}
+                    <section id="shop" className="py-32 px-6 max-w-[1600px] mx-auto">
+                        <Reveal>
+                            <div className="flex justify-between items-end mb-16 border-b border-navy/20 pb-6">
+                                <h2 className="text-4xl md:text-6xl font-serif italic">The Essentials</h2>
+                                <span className="text-xs uppercase tracking-widest font-bold mb-2">01 / 04</span>
+                            </div>
+                        </Reveal>
+                        
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-12">
+                            {PRODUCTS.map((product, i) => (
+                                <Reveal key={product.id} delay={i * 100}>
+                                    <div className="group cursor-pointer hover-zoom">
+                                        <div className="relative aspect-[3/4] overflow-hidden bg-ice mb-4">
+                                            <span className="absolute top-4 left-4 z-10 text-[10px] font-bold tracking-widest text-navy">{product.tag}</span>
+                                            <img src={product.image} alt={product.name} className="w-full h-full object-cover" />
+                                            <div className="absolute inset-x-0 bottom-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]">
+                                                <button onClick={() => addToCart(product)} className="w-full bg-navy text-cream py-4 text-[10px] uppercase tracking-[0.2em] font-bold hover:bg-slate transition-colors">
+                                                    Add to Bag
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div className="flex justify-between items-start border-t border-navy/10 pt-4">
+                                            <div>
+                                                <h3 className="font-serif text-lg leading-tight">{product.name}</h3>
+                                                <p className="text-[10px] uppercase tracking-widest text-navy/50 mt-1">{product.category}</p>
+                                            </div>
+                                            <p className="font-semibold text-sm">KES {product.price.toLocaleString()}</p>
+                                        </div>
+                                    </div>
+                                </Reveal>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* EDITORIAL SECTION */}
+                    <section id="story" className="bg-navy text-cream py-32 px-6">
+                        <div className="max-w-[1400px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
+                            <Reveal className="order-2 md:order-1 relative h-[600px] md:h-[800px] w-full">
+                                <img src="https://images.unsplash.com/photo-1552674605-db6ffd4facb5?q=80&w=1200&auto=format&fit=crop" alt="Brand Story" className="w-full h-full object-cover" />
+                                <div className="absolute -bottom-8 -right-8 bg-cream text-navy p-8 w-64 hidden md:block">
+                                    <p className="font-serif text-2xl italic leading-tight">"Designed to move with you, from the studio to the street."</p>
+                                </div>
+                            </Reveal>
+                            <Reveal delay={200} className="order-1 md:order-2">
+                                <h2 className="text-5xl md:text-7xl font-serif leading-[1.1] mb-8">
+                                    Rooted in <br/><span className="italic text-ice">Nature.</span>
+                                </h2>
+                                <p className="text-cream/70 text-lg font-light leading-relaxed mb-12 max-w-md">
+                                    We believe that what you wear should empower your movement. Our pieces are crafted from sustainable, breathable fabrics that contour to your body, ensuring you feel as good as you look.
+                                </p>
+                                <a href="#" className="inline-flex items-center gap-4 border-b border-cream pb-2 text-xs font-bold uppercase tracking-[0.2em] hover:opacity-60 transition-opacity">
+                                    Read The Manifesto <IconArrow />
+                                </a>
+                            </Reveal>
+                        </div>
+                    </section>
+
+                    {/* FOOTER */}
+                    <footer className="bg-cream pt-24 pb-12 px-6 border-t border-navy/10">
+                        <div className="max-w-[1400px] mx-auto">
+                            <div className="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
+                                <div className="col-span-1 md:col-span-2">
+                                    <div className="mb-8 text-navy"><IconLogo /></div>
+                                    <h3 className="text-3xl font-serif mb-4">Newsletter</h3>
+                                    <p className="text-navy/60 text-sm mb-6 max-w-sm">Sign up for exclusive access to new collections and editorial content.</p>
+                                    <div className="flex border-b border-navy pb-2 max-w-sm">
+                                        <input type="email" placeholder="Email Address" className="bg-transparent w-full focus:outline-none text-sm placeholder-navy/40" />
+                                        <button className="text-xs font-bold uppercase tracking-widest hover:opacity-60">Subscribe</button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold uppercase tracking-[0.2em] text-[10px] mb-6">Shop</h4>
+                                    <ul className="space-y-4 text-navy/70 text-sm font-medium">
+                                        <li><a href="#" className="hover:text-navy">All Products</a></li>
+                                        <li><a href="#" className="hover:text-navy">Leggings</a></li>
+                                        <li><a href="#" className="hover:text-navy">Sports Bras</a></li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <h4 className="font-bold uppercase tracking-[0.2em] text-[10px] mb-6">Client Care</h4>
+                                    <ul className="space-y-4 text-navy/70 text-sm font-medium">
+                                        <li><button onClick={() => setModalContent('size')} className="hover:text-navy text-left">Size Guide</button></li>
+                                        <li><button onClick={() => setModalContent('exchange')} className="hover:text-navy text-left">Exchange Policy</button></li>
+                                        <li><a href="#" className="hover:text-navy">Contact Us</a></li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <div className="border-t border-navy/10 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-[10px] uppercase tracking-[0.2em] text-navy/40 font-bold">
+                                <p>© 2024 CORA ACTIVE. ALL RIGHTS RESERVED.</p>
+                                <div className="flex gap-6">
+                                    <a href="#">Instagram</a>
+                                    <a href="#">TikTok</a>
+                                </div>
+                            </div>
+                        </div>
+                    </footer>
+
+                    {/* --- CART DRAWER --- */}
+                    {isCartOpen && (
+                        <div className="fixed inset-0 z-[100] flex justify-end">
+                            <div className="absolute inset-0 bg-navy/60 backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
+                            <div className="relative w-full max-w-md bg-cream h-full shadow-2xl flex flex-col animate-[slideIn_0.4s_cubic-bezier(0.16,1,0.3,1)]">
+                                <div className="flex justify-between items-center p-8 border-b border-navy/10">
+                                    <h2 className="text-2xl font-serif">Your Bag ({cart.length})</h2>
+                                    <button onClick={() => setIsCartOpen(false)} className="hover:rotate-90 transition-transform"><IconX /></button>
+                                </div>
+                                
+                                <div className="flex-1 overflow-y-auto p-8">
+                                    {cart.length === 0 ? (
+                                        <div className="h-full flex flex-col items-center justify-center text-navy/40">
+                                            <p className="font-serif text-xl italic">Your bag is empty.</p>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-8">
+                                            {cart.map((item) => (
+                                                <div key={item.cartId} className="flex gap-6">
+                                                    <img src={item.image} alt={item.name} className="w-24 h-32 object-cover bg-ice" />
+                                                    <div className="flex-1 flex flex-col justify-between border-b border-navy/10 pb-4">
+                                                        <div>
+                                                            <div className="flex justify-between items-start">
+                                                                <h3 className="font-serif text-lg leading-tight">{item.name}</h3>
+                                                                <button onClick={() => removeFromCart(item.cartId)} className="text-navy/40 hover:text-red-500"><IconX /></button>
+                                                            </div>
+                                                            <p className="text-[10px] uppercase tracking-widest text-navy/50 mt-1">Size: M</p>
+                                                        </div>
+                                                        <div className="flex justify-between items-center mt-4">
+                                                            <span className="text-xs border border-navy/20 px-3 py-1">Qty: 1</span>
+                                                            <span className="font-semibold text-sm">KES {item.price.toLocaleString()}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {cart.length > 0 && (
+                                    <div className="p-8 border-t border-navy/10 bg-ice/30">
+                                        <div className="flex justify-between mb-6 font-serif text-2xl">
+                                            <span>Subtotal</span>
+                                            <span>KES {cartTotal.toLocaleString()}</span>
+                                        </div>
+                                        <button onClick={() => { setIsCartOpen(false); setIsCheckoutOpen(true); }} className="w-full bg-navy text-cream py-5 text-xs font-bold uppercase tracking-[0.2em] hover:bg-slate transition-colors">
+                                            Proceed to Checkout
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- CHECKOUT MODAL --- */}
+                    {isCheckoutOpen && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-navy/80 backdrop-blur-sm" onClick={() => setIsCheckoutOpen(false)}></div>
+                            
+                            <div className="relative bg-cream w-full max-w-5xl max-h-[90vh] overflow-y-auto shadow-2xl flex flex-col md:flex-row">
+                                {checkoutStep === 3 ? (
+                                    <div className="w-full p-16 text-center flex flex-col items-center justify-center min-h-[500px]">
+                                        <h2 className="text-4xl font-serif italic mb-4">Order Confirmed.</h2>
+                                        <p className="text-navy/70 mb-10 max-w-md font-light">Thank you for shopping with CORA ACTIVE. A confirmation email has been sent.</p>
+                                        <button onClick={() => { setCheckoutStep(1); setIsCheckoutOpen(false); setCart([]); }} className="bg-navy text-cream px-10 py-4 text-xs font-bold uppercase tracking-[0.2em] hover:bg-slate transition-colors">
+                                            Return to Store
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <>
+                                        <div className="flex-1 p-8 md:p-12">
+                                            <div className="flex justify-between items-center mb-10 border-b border-navy/10 pb-4">
+                                                <h2 className="text-3xl font-serif">Checkout</h2>
+                                                <button onClick={() => setIsCheckoutOpen(false)} className="hover:rotate-90 transition-transform"><IconX /></button>
+                                            </div>
+
+                                            {checkoutStep === 1 ? (
+                                                <div className="space-y-8">
+                                                    <div>
+                                                        <h3 className="text-xs font-bold uppercase tracking-[0.2em] mb-4">01. Contact Information</h3>
+                                                        <input type="email" placeholder="Email Address" className="w-full border-b border-navy/20 bg-transparent py-3 mb-4 text-sm focus:outline-none focus:border-navy transition-colors" required />
+                                                        <input type="tel" placeholder="Phone Number" className="w-full border-b border-navy/20 bg-transparent py-3 text-sm focus:outline-none focus:border-navy transition-colors" required />
+                                                    </div>
+                                                    <div>
+                                                        <h3 className="text-xs font-bold uppercase tracking-[0.2em] mb-4">02. Shipping Address</h3>
+                                                        <div className="grid grid-cols-2 gap-4 mb-4">
+                                                            <input type="text" placeholder="First Name" className="w-full border-b border-navy/20 bg-transparent py-3 text-sm focus:outline-none focus:border-navy" required />
+                                                            <input type="text" placeholder="Last Name" className="w-full border-b border-navy/20 bg-transparent py-3 text-sm focus:outline-none focus:border-navy" required />
+                                                        </div>
+                                                        <input type="text" placeholder="Address" className="w-full border-b border-navy/20 bg-transparent py-3 mb-4 text-sm focus:outline-none focus:border-navy" required />
+                                                        <input type="text" placeholder="City (e.g., Nairobi)" className="w-full border-b border-navy/20 bg-transparent py-3 text-sm focus:outline-none focus:border-navy" required />
+                                                    </div>
+                                                    <button onClick={() => setCheckoutStep(2)} className="w-full bg-navy text-cream py-5 text-xs font-bold uppercase tracking-[0.2em] mt-6 hover:bg-slate transition-colors">
+                                                        Continue to Payment
+                                                    </button>
+                                                </div>
+                                            ) : (
+                                                <form onSubmit={(e) => { e.preventDefault(); setCheckoutStep(3); }} className="space-y-8">
+                                                    <div>
+                                                        <h3 className="text-xs font-bold uppercase tracking-[0.2em] mb-4">03. Payment Method</h3>
+                                                        <div className="space-y-3">
+                                                            <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'mpesa' ? 'border-navy bg-ice/30' : 'border-navy/20 hover:border-navy/40'}`}>
+                                                                <input type="radio" checked={paymentMethod === 'mpesa'} onChange={() => setPaymentMethod('mpesa')} className="accent-navy" />
+                                                                <div className="flex-1">
+                                                                    <span className="font-bold text-sm block">M-Pesa</span>
+                                                                    <span className="text-[10px] uppercase tracking-widest text-navy/60">Pay via STK Push</span>
+                                                                </div>
+                                                            </label>
+                                                            <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'card' ? 'border-navy bg-ice/30' : 'border-navy/20 hover:border-navy/40'}`}>
+                                                                <input type="radio" checked={paymentMethod === 'card'} onChange={() => setPaymentMethod('card')} className="accent-navy" />
+                                                                <div className="flex-1">
+                                                                    <span className="font-bold text-sm block">Credit / Debit Card</span>
+                                                                    <span className="text-[10px] uppercase tracking-widest text-navy/60">Visa, Mastercard</span>
+                                                                </div>
+                                                            </label>
+                                                            <label className={`border p-4 flex items-center gap-4 cursor-pointer transition-colors ${paymentMethod === 'bank' ? 'border-navy bg-ice/30' : 'border-navy/20 hover:border-navy/40'}`}>
+                                                                <input type="radio" checked={paymentMethod === 'bank'} onChange={() => setPaymentMethod('bank')} className="accent-navy" />
+                                                                <div className="flex-1">
+                                                                    <span className="font-bold text-sm block">Bank Transfer</span>
+                                                                    <span className="text-[10px] uppercase tracking-widest text-navy/60">Direct deposit</span>
+                                                                </div>
+                                                            </label>
+                                                        </div>
+
+                                                        {paymentMethod === 'mpesa' && (
+                                                            <div className="mt-6 bg-ice/30 p-6 border border-navy/10">
+                                                                <p className="text-xs text-navy/70 mb-3">Enter your Safaricom number to receive a payment prompt.</p>
+                                                                <input type="tel" placeholder="07XX XXX XXX" className="w-full border-b border-navy/20 bg-transparent py-2 text-sm focus:outline-none focus:border-navy" required />
+                                                            </div>
+                                                        )}
+                                                        {paymentMethod === 'card' && (
+                                                            <div className="mt-6 bg-ice/30 p-6 border border-navy/10 space-y-4">
+                                                                <input type="text" placeholder="Card Number" className="w-full border-b border-navy/20 bg-transparent py-2 text-sm focus:outline-none focus:border-navy" required />
+                                                                <div className="grid grid-cols-2 gap-4">
+                                                                    <input type="text" placeholder="MM/YY" className="w-full border-b border-navy/20 bg-transparent py-2 text-sm focus:outline-none focus:border-navy" required />
+                                                                    <input type="text" placeholder="CVC" className="w-full border-b border-navy/20 bg-transparent py-2 text-sm focus:outline-none focus:border-navy" required />
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                        {paymentMethod === 'bank' && (
+                                                            <div className="mt-6 bg-ice/30 p-6 border border-navy/10 text-sm">
+                                                                <p className="font-bold mb-2 uppercase tracking-widest text-xs">Bank Details:</p>
+                                                                <p className="text-navy/70">Bank: Equity Bank<br/>Account Name: CORA ACTIVE LTD<br/>Account No: 1234567890</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <button type="submit" className="w-full bg-navy text-cream py-5 text-xs font-bold uppercase tracking-[0.2em] mt-6 hover:bg-slate transition-colors">
+                                                        Pay KES {cartTotal.toLocaleString()}
+                                                    </button>
+                                                </form>
+                                            )}
+                                        </div>
+
+                                        {/* Order Summary Side */}
+                                        <div className="md:w-[35%] bg-ice/40 p-8 md:p-12 border-l border-navy/10 hidden md:block">
+                                            <h3 className="font-bold text-xs uppercase tracking-[0.2em] mb-6 border-b border-navy/10 pb-4">Order Summary</h3>
+                                            <div className="space-y-6 mb-8">
+                                                {cart.map(item => (
+                                                    <div key={item.cartId} className="flex gap-4">
+                                                        <img src={item.image} alt={item.name} className="w-16 h-20 object-cover" />
+                                                        <div className="flex-1">
+                                                            <p className="font-serif text-sm">{item.name}</p>
+                                                            <p className="text-[10px] text-navy/50 mt-1">QTY: 1</p>
+                                                            <p className="text-xs font-semibold mt-2">KES {item.price.toLocaleString()}</p>
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            <div className="border-t border-navy/10 pt-6 space-y-3 text-sm">
+                                                <div className="flex justify-between text-navy/60"><span>Subtotal</span><span>KES {cartTotal.toLocaleString()}</span></div>
+                                                <div className="flex justify-between text-navy/60"><span>Shipping</span><span>Free</span></div>
+                                                <div className="flex justify-between font-bold text-xl pt-4 border-t border-navy/10 mt-2 font-serif"><span>Total</span><span>KES {cartTotal.toLocaleString()}</span></div>
+                                            </div>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* --- REFERENCE MODALS (Size Guide & Exchange) --- */}
+                    {modalContent && (
+                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                            <div className="absolute inset-0 bg-navy/80 backdrop-blur-sm" onClick={() => setModalContent(null)}></div>
+                            
+                            <div className="relative bg-navy text-cream w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-2xl p-8 md:p-12 border border-slate">
+                                <button onClick={() => setModalContent(null)} className="absolute top-6 right-6 text-cream/50 hover:text-cream hover:rotate-90 transition-all"><IconX /></button>
+                                
+                                {modalContent === 'size' && (
+                                    <div>
+                                        <div className="text-center mb-12">
+                                            <div className="flex justify-center mb-6 text-cream"><IconLogo /></div>
+                                            <h2 className="text-3xl font-serif tracking-widest mb-2">CORA ACTIVE</h2>
+                                            <p className="text-[10px] uppercase tracking-[0.3em] mb-8 text-ice">From Nature to the Wardrobe</p>
+                                            <h3 className="text-4xl font-bold uppercase tracking-[0.1em]">SIZE GUIDE</h3>
+                                        </div>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-sm text-center border-collapse">
+                                                <thead>
+                                                    <tr className="bg-slate/30 text-cream">
+                                                        <th className="p-4 border border-slate/50 uppercase tracking-widest text-xs">Size</th>
+                                                        <th className="p-4 border border-slate/50 uppercase tracking-widest text-xs">UK Size</th>
+                                                        <th className="p-4 border border-slate/50 uppercase tracking-widest text-xs">US Size</th>
+                                                        <th className="p-4 border border-slate/50 uppercase tracking-widest text-xs">Waist (Inches)</th>
+                                                        <th className="p-4 border border-slate/50 uppercase tracking-widest text-xs">Hips (Inches)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="text-navy bg-cream">
+                                                    <tr>
+                                                        <td className="p-4 border border-slate/20 font-bold bg-ice/50">SMALL</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">4 - 6</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">4 - 6</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">25 - 28"</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">34 - 40"</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td className="p-4 border border-slate/20 font-bold bg-ice/70">MEDIUM</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">8 - 10</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">6 - 8</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">28 - 30"</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">40 - 44"</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td className="p-4 border border-slate/20 font-bold bg-ice/90">LARGE</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">12 - 14</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">10 - 12</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">30 - 34"</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">44 - 46"</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td className="p-4 border border-slate/20 font-bold bg-ice">XL</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">16 - 18</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">12 - 14</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">34 - 38"</td>
+                                                        <td className="p-4 border border-slate/20 font-semibold">46 - 50"</td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                        <p className="text-center text-[10px] uppercase tracking-[0.3em] mt-12 text-ice/50">From Nature to the Wardrobe</p>
+                                    </div>
+                                )}
+
+                                {modalContent === 'exchange' && (
+                                    <div>
+                                        <div className="text-center mb-12">
+                                            <h2 className="text-4xl font-bold uppercase tracking-[0.1em] leading-tight mb-4">EXCHANGE<br/>POLICY</h2>
+                                            <p className="text-xs text-ice max-w-lg mx-auto leading-relaxed">At CORA ACTIVE, we want you to feel confident and comfortable with every purchase. We understand that sometimes the fit isn't quite right, and we're happy to assist.</p>
+                                        </div>
+                                        
+                                        <div className="space-y-4 text-sm">
+                                            {[
+                                                { title: "1. EXCHANGE PERIOD", desc: "Within Nairobi: Items may be exchanged within 48 hours of purchase or delivery. Outside Nairobi: Communicate with us within 48 hours of purchase or delivery." },
+                                                { title: "2. CONDITIONS FOR EXCHANGE", desc: "To qualify for an exchange: Items must be unworn, unwashed and in their original condition. All original tags and packaging must be intact. Proof of purchase must be provided. Items must be free from perfume, deodorant stains, makeup, body odour or damage." },
+                                                { title: "3. SIZE EXCHANGES", desc: "Exchanges are subject to stock availability. Customers may exchange an item for a different size, design or colour. If the replacement item costs more, the customer pays the difference. If the replacement costs less, the balance may be refunded." },
+                                                { title: "4. NON-EXCHANGEABLE ITEMS", desc: "For hygiene reasons, underwear, intimate apparel and items that have been worn, washed or altered cannot be exchanged for change-of-mind reasons." },
+                                                { title: "5. DELIVERY & EXCHANGE COSTS", desc: "Customers cover transport or delivery costs for size and preference exchanges. Where an exchange is required due to an incorrect or defective item supplied by CORA ACTIVE, we will arrange an appropriate remedy at no additional cost to the customer." },
+                                                { title: "6. REFUNDS", desc: "Change-of-mind purchases are generally eligible for exchange rather than cash refunds. This does not affect customers' statutory rights regarding defective, misdescribed or otherwise non-compliant products." },
+                                                { title: "7. HOW TO REQUEST AN EXCHANGE", desc: "Contact CORA ACTIVE through our official Instagram or WhatsApp channel with your order details and reason for exchange. All exchange requests are reviewed in accordance with this policy and applicable consumer protection laws." }
+                                            ].map((item, i) => (
+                                                <div key={i} className="bg-cream text-navy p-5 flex gap-4 items-start">
+                                                    <div className="font-bold text-xl font-serif text-slate">{i+1}.</div>
+                                                    <div>
+                                                        <h4 className="font-bold text-xs uppercase tracking-widest mb-2">{item.title}</h4>
+                                                        <p className="text-xs text-navy/80 leading-relaxed font-medium">{item.desc}</p>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                        <div className="text-center mt-12 pt-6 border-t border-slate/50">
+                                            <span className="font-bold text-2xl tracking-[0.2em] text-cream">CORA ACTIVE</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
-                <div className="border-t border-[#2B3B4E]/10 pt-4 space-y-2 text-sm">
-                  <div className="flex justify-between text-[#2B3B4E]/60"><span>Subtotal</span><span>KES {cartTotal.toLocaleString()}</span></div>
-                  <div className="flex justify-between text-[#2B3B4E]/60"><span>Shipping</span><span>Free</span></div>
-                  <div className="flex justify-between font-bold text-lg pt-2 border-t border-[#2B3B4E]/10 mt-2"><span>Total</span><span>KES {cartTotal.toLocaleString()}</span></div>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+            );
+        };
 
-      {/* --- SUCCESS STATE (Simulated) --- */}
-      <AnimatePresence>
-        {checkoutStep === 3 && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#2B3B4E] p-4">
-             <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="text-center text-[#F8F6F2]">
-               <div className="w-20 h-20 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6">
-                 <Check className="w-10 h-10 text-white" />
-               </div>
-               <h2 className="text-4xl font-serif mb-4">Order Confirmed!</h2>
-               <p className="text-[#F8F6F2]/70 mb-8 max-w-md mx-auto">Thank you for shopping with CORA ACTIVE. We've received your order and will send a confirmation email shortly.</p>
-               <button onClick={() => { setCheckoutStep(1); setIsCheckoutOpen(false); setCart([]); }} className="bg-[#F8F6F2] text-[#2B3B4E] px-8 py-3 text-sm font-bold uppercase tracking-widest hover:bg-transparent hover:text-[#F8F6F2] border border-[#F8F6F2] transition-all">
-                 Return to Store
-               </button>
-             </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
 
-      {/* --- SIZE GUIDE MODAL (Reference Implementation) --- */}
-      <AnimatePresence>
-        {showSizeGuide && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowSizeGuide(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} className="relative bg-white p-8 max-w-2xl w-full">
-              <button onClick={() => setShowSizeGuide(false)} className="absolute top-4 right-4 hover:rotate-90 transition-transform"><X className="w-6 h-6"/></button>
-              <h2 className="text-2xl font-serif mb-6 text-center">Size Guide</h2>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left">
-                  <thead className="bg-[#2B3B4E] text-white">
-                    <tr>
-                      <th className="p-3">SIZE</th>
-                      <th className="p-3">UK SIZE</th>
-                      <th className="p-3">US SIZE</th>
-                      <th className="p-3">WAIST (INCHES)</th>
-                      <th className="p-3">HIPS (INCHES)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {SIZE_GUIDE.map((row, i) => (
-                      <tr key={i} className={i % 2 === 0 ? 'bg-[#F8F6F2]' : 'bg-white'}>
-                        <td className="p-3 font-semibold">{row.size}</td>
-                        <td className="p-3">{row.uk}</td>
-                        <td className="p-3">{row.us}</td>
-                        <td className="p-3">{row.waist}"</td>
-                        <td className="p-3">{row.hips}"</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-xs text-center mt-6 text-[#2B3B4E]/60">From Nature to the Wardrobe</p>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
-
-    </div>
-  );
-}
+    <style>
+        @keyframes slowZoom {
+            0% { transform: scale(1); }
+            100% { transform: scale(1.1); }
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+        @keyframes marquee {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+    </style>
+</body>
+</html>
